@@ -258,8 +258,12 @@ namespace SystemLocker.Nightflyer
                 throw new NightflyerException(NightflyerFailure.InvalidState, "Persistent signing-key transition history is not authentic.");
             }
 
-            if (sequence != expectedSequence)
-                throw new NightflyerException(NightflyerFailure.InvalidState, "Persistent signing-key transition history does not match its high-water mark.");
+            // A client that already pins a rotated active key (or receives a
+            // post-restore force-forwarded status) legitimately holds a
+            // keyset_sequence high-water mark ahead of its local transition
+            // history. Only a transition exceeding the high-water mark is invalid.
+            if (sequence > expectedSequence)
+                throw new NightflyerException(NightflyerFailure.InvalidState, "Persistent signing-key transition history exceeds its high-water mark.");
             _keys = workingKeys;
         }
 
@@ -430,6 +434,8 @@ namespace SystemLocker.Nightflyer
             {
                 if (statusValue.Kind != NightflyerJsonValueKind.String) throw InvalidResponse("The response status is not a compact JWS.");
                 status = VerifyStatus(statusValue.StringValue!, prepared.RequestJti, responseLease ?? presentedLease, workingKeys);
+                if (status.Sequence < prepared.StatusSequence || status.KeysetSequence < acceptedKeysetSequence)
+                    throw InvalidToken("Signed status moved behind a client high-water mark.");
                 acceptedKeysetSequence = Math.Max(acceptedKeysetSequence, status.KeysetSequence);
             }
 
@@ -624,7 +630,9 @@ namespace SystemLocker.Nightflyer
             if (!FixedAsciiEquals(tokenRequestJti, requestJti)) throw InvalidToken("Decision does not bind to this request.");
             var issuedAt = RequireTimestamp(claims, "iat");
             var disposition = RequireString(claims, "lease_disposition");
-            if (disposition is not "unchanged" and not "revoked" and not "ended" and not "expired")
+            // STALE_GENERATION returns "superseded" so a peer process reloads the
+            // newer lease from shared storage instead of treating it as a token error.
+            if (disposition is not "unchanged" and not "revoked" and not "ended" and not "expired" and not "superseded")
                 throw InvalidToken("Decision lease disposition is invalid.");
 
             var hasDeviceId = claims.TryGetProperty("device_id", out var deviceIdValue);
