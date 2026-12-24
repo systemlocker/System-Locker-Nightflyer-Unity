@@ -1,9 +1,12 @@
 # System Locker Nightflyer — Unity
 
-Official Unity client (2022.3 LTS+) for System Locker Nightflyer, an offline
-authorization lease protocol for desktop software. Nightflyer proves possession
+Official Unity client (2022.3 LTS+) for [System Locker Nightflyer](https://systemlocker.net/documentation/nightflyer), an
+[offline authorization lease protocol](https://systemlocker.net/solutions/offline-software-licensing)
+for desktop software and games. Nightflyer proves possession
 of an installation P-256 key on every request and accepts only Ed25519-signed
 leases, statuses, decisions, and key transitions from locally pinned keys.
+See the [Unity Game Licensing guide](https://systemlocker.net/solutions/unity-game-licensing)
+for architecture and deployment guidance.
 
 Nightflyer requires a System Locker account and a configured Nightflyer system.
 Initial authorization and periodic server checks need an internet connection;
@@ -132,6 +135,12 @@ signed state snapshot and the OS clock. A successful signed online response
 repairs a bad local time checkpoint but does not extend an existing lease's
 signed expiry. Memory-only sessions are not persisted across application or OS
 restarts.
+
+## Documentation
+
+- [Nightflyer API Reference](https://systemlocker.net/documentation/nightflyer): lease lifecycle, key rotation, status checks, and protocol specification
+- [Unity Game Licensing](https://systemlocker.net/solutions/unity-game-licensing): licensing Unity 2022.3 LTS+ games and desktop apps with Nightflyer
+- [Offline Software Licensing](https://systemlocker.net/solutions/offline-software-licensing): how signed, device-bound offline leases work across reboots and travel
 
 ## Security addendum
 
